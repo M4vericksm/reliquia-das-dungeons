@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Relíquia das Dungeons: jogo top-down de ação feito originalmente em Processing e portado para web com p5.js.">
+  <title>Relíquia das Dungeons</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23120f14'/%3E%3Cpath d='M15 44h34l-5 8H20zM30 9h4v31h-4zM22 18h20v5H22z' fill='%23ffd166'/%3E%3Cpath d='M20 41h24l-12 9z' fill='%2372e0ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/p5.min.js" defer></script>
+  <script src="sketch.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="play-section" aria-label="Jogo Relíquia das Dungeons">
+      <header class="site-bar">
+        <div>
+          <p class="eyebrow">Processing para Web</p>
+          <h1>Relíquia das Dungeons</h1>
+        </div>
+        <nav aria-label="Links do projeto">
+          <a href="https://github.com/M4vericksm/reliquia-das-dungeons" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="manual-reliquia-das-dungeons-impressao.pdf" target="_blank" rel="noreferrer">Manual</a>
+          <a href="relatorio-reliquia-das-dungeons.pdf" target="_blank" rel="noreferrer">Relatório</a>
+        </nav>
+      </header>
+
+      <div id="game-holder" class="game-holder" tabindex="0" aria-label="Área jogável"></div>
+    </section>
+
+    <aside class="info-panel" aria-label="Informações do jogo">
+      <div class="status-row">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="sound-state">Clique ou pressione uma tecla para ativar o som</span>
+      </div>
+
+      <h2>Controles</h2>
+      <dl class="controls">
+        <div><dt>WASD / Setas</dt><dd>Mover</dd></div>
+        <div><dt>Espaço</dt><dd>Pistola infinita</dd></div>
+        <div><dt>F</dt><dd>Corte melee</dd></div>
+        <div><dt>R</dt><dd>Reiniciar</dd></div>
+      </dl>
+
+      <h2>Equipe</h2>
+      <ul class="team">
+        <li>Gabriel Jerônimo <span>01713573</span></li>
+        <li>Hian Vinicius <span>01704018</span></li>
+        <li>Jonathas Gabriel <span>01710785</span></li>
+        <li>Maverick Martins <span>01705485</span></li>
+      </ul>
+    </aside>
+  </main>
+</body>
+</html>

@@ -14,6 +14,16 @@ Explore três salas sombrias, derrote monstros, colete a chave e recupere a rel�
 
 ---
 
+## 🌐 Jogar Online
+
+A versão web do jogo está preparada para GitHub Pages:
+
+🎮 **[Jogar Relíquia das Dungeons no navegador](https://m4vericksm.github.io/reliquia-das-dungeons/)**
+
+Essa versão foi portada para **p5.js**, mantendo a progressão em três salas, inimigos diferentes, boss com projéteis, pistola infinita, corte melee, música e efeitos sonoros sintéticos.
+
+---
+
 ## 🎮 Sobre o Jogo
 
 **Relíquia das Dungeons** é um jogo casual de ação com visão top-down, onde o jogador avança por três salas de uma dungeon medieval. Cada sala traz inimigos mais difíceis, obstáculos estratégicos e um clima diferente — até chegar à sala do Guardião e recuperar a relíquia lendária.
