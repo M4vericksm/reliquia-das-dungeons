@@ -1,0 +1,15 @@
+# Processing generated output
+application.*
+out/
+build/
+*.class
+
+# Large local exports
+*.zip
+ReliquiaDasDungeons-export/
+ReliquiaDasDungeons-build/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.tmp
