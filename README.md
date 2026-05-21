@@ -19,8 +19,8 @@ Jogo casual de acao top-down feito em Processing/Java. O jogador explora tres sa
 ## Controles
 
 - `W`, `A`, `S`, `D` ou setas: mover o personagem.
-- `Espaco`: atacar com espada.
-- `F`: disparar a pistola.
+- `Espaco`: disparar a pistola com balas infinitas.
+- `F`: ataque melee de faca com corte de energia.
 - `R`: reiniciar a partida.
 
 ## Mecânicas implementadas
@@ -28,8 +28,8 @@ Jogo casual de acao top-down feito em Processing/Java. O jogador explora tres sa
 - Tres salas com progressao de dificuldade.
 - Inimigos com comportamentos diferentes: perseguidor, investida, atirador e chefe.
 - Boss com disparos direcionais e ataque circular.
-- Espada com hitbox direcional.
-- Pistola com 3 balas por fase, causando o dobro do dano da espada.
+- Ataque melee com hitbox direcional e efeito de corte de energia.
+- Pistola com balas infinitas, causando o dobro do dano do ataque melee.
 - Sistema de vida, pontuacao, chave e portal.
 - Musica de fundo e efeitos sonoros gerados por codigo.
 - Particulas, screen shake, barras de vida e feedback visual de dano.

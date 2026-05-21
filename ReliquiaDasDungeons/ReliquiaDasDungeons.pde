@@ -147,7 +147,6 @@ void nextRoom() {
   }
   player.hp = min(6, player.hp + 1);
   loadRoom(roomIndex);
-  player.pistolAmmo = 3;
   player.gunCooldown = 0;
   message = roomNames[roomIndex] + ": procure a chave.";
   playKeySound();
@@ -397,14 +396,7 @@ void drawHud() {
 
   fill(255, 209, 102);
   textSize(15);
-  text("Balas", 620, 29);
-  for (int i = 0; i < 3; i++) {
-    int bx = 672 + i * 18;
-    fill(i < player.pistolAmmo ? color(255, 209, 102) : color(75, 59, 44));
-    rect(bx, 14, 10, 19);
-    fill(255, 255, 255, i < player.pistolAmmo ? 75 : 18);
-    rect(bx + 2, 16, 3, 5);
-  }
+  text("Tiro infinito", 620, 29);
 
   fill(0, 0, 0, 160);
   rect(0, H - 38, W, 38);
@@ -413,7 +405,7 @@ void drawHud() {
   text(message, 16, H - 14);
   fill(162, 174, 190);
   textSize(13);
-  text("WASD/Setas mover | Espaco espada | F pistola | R reiniciar", 555, H - 14);
+  text("WASD/Setas mover | Espaco atirar | F corte melee | R reiniciar", 540, H - 14);
 }
 
 void drawOverlay() {
@@ -442,7 +434,7 @@ void keyPressed() {
   if (key == 'a' || key == 'A' || keyCode == LEFT) left = true;
   if (key == 'd' || key == 'D' || keyCode == RIGHT) right = true;
   if (key == ' ') attacking = true;
-  if (key == 'f' || key == 'F') player.shootPistol();
+  if (key == 'f' || key == 'F') player.attack();
   if (key == 'r' || key == 'R') resetGame();
 }
 
@@ -462,7 +454,6 @@ class Player {
   int attackTimer = 0;
   int gunCooldown = 0;
   int gunFlash = 0;
-  int pistolAmmo = 3;
   float faceX = 1;
   float faceY = 0;
 
@@ -488,7 +479,7 @@ class Player {
       move(dx, dy);
     }
 
-    if (attacking && attackTimer <= 0) attack();
+    if (attacking && gunCooldown <= 0) shootPistol();
     if (attackTimer > 0) attackTimer--;
     if (gunCooldown > 0) gunCooldown--;
     if (gunFlash > 0) gunFlash--;
@@ -503,8 +494,9 @@ class Player {
   }
 
   void attack() {
+    if (attackTimer > 0 || hp <= 0 || gameWon) return;
     attackTimer = 18;
-    shake = max(shake, 3);
+    shake = max(shake, 5);
     playBeep();
     float dirX = faceX;
     float dirY = faceY;
@@ -515,7 +507,7 @@ class Player {
 
     for (Enemy enemy : enemies) {
       if (enemy.hp > 0 && swordHits(enemy, dirX, dirY)) {
-        damageEnemy(enemy, 1, dirX, dirY, 20);
+        damageEnemy(enemy, 1, dirX, dirY, 22);
       }
     }
   }
@@ -537,21 +529,15 @@ class Player {
 
   void shootPistol() {
     if (hp <= 0 || gameWon || gunCooldown > 0) return;
-    if (pistolAmmo <= 0) {
-      message = "Sem balas. Avance de nivel para recarregar.";
-      playBeep();
-      return;
-    }
     float dirX = faceX;
     float dirY = faceY;
     if (dirX == 0 && dirY == 0) dirX = 1;
     float len = max(1, sqrt(dirX * dirX + dirY * dirY));
     dirX /= len;
     dirY /= len;
-    pistolAmmo--;
-    gunCooldown = 18;
-    gunFlash = 9;
-    shake = max(shake, 3);
+    gunCooldown = 11;
+    gunFlash = 7;
+    shake = max(shake, 2);
     float sx = x + w / 2 + dirX * 26;
     float sy = y + h / 2 + dirY * 26;
     playerBullets.add(new PlayerBullet(sx, sy, dirX * 7.4, dirY * 7.4, dirX, dirY));
@@ -628,24 +614,24 @@ class Player {
       float slashPower = attackTimer / 18.0;
       float angle = atan2(dirY, dirX);
       pushMatrix();
-      translate(x + w / 2 + dirX * 25, y + h / 2 + dirY * 25);
+      translate(x + w / 2 + dirX * 31, y + h / 2 + dirY * 31);
       rotate(angle);
-      stroke(120, 224, 255, 80 + slashPower * 140);
-      strokeWeight(10);
-      line(-22, 0, 44, 0);
       noFill();
-      stroke(114, 224, 255, 150);
+      stroke(8, 16, 32, 170 * slashPower);
+      strokeWeight(20);
+      arc(16, 0, 92, 70, -PI / 2.4, PI / 2.4);
+      stroke(114, 224, 255, 210 * slashPower);
+      strokeWeight(11);
+      arc(18, 0, 84, 62, -PI / 2.45, PI / 2.45);
+      stroke(248, 237, 223, 235 * slashPower);
       strokeWeight(4);
-      arc(16, 0, 62, 48, -PI / 2.8, PI / 2.8);
-      stroke(248, 237, 223);
-      strokeWeight(4);
-      line(-16, 0, 36, 0);
+      arc(22, 0, 74, 52, -PI / 2.55, PI / 2.55);
       strokeWeight(1);
       noStroke();
-      fill(248, 237, 223);
-      rect(-8, -5, 34, 9);
-      fill(114, 224, 255);
-      rect(34, -3, 10, 6);
+      fill(12, 18, 34, 100 * slashPower);
+      triangle(-5, -28, 58, 0, -5, 28);
+      fill(255, 255, 255, 170 * slashPower);
+      rect(-12, -3, 42, 6);
       popMatrix();
     }
     popMatrix();
