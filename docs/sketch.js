@@ -5,6 +5,15 @@ const ENEMY_DASHER = 1;
 const ENEMY_SHOOTER = 2;
 const ENEMY_BOSS = 3;
 
+const STATE_INTRO   = 0;
+const STATE_PLAYING = 1;
+const STATE_WIN     = 2;
+const STATE_CREDITS = 3;
+
+let gameState = STATE_INTRO;
+let introPanel = 0;
+let introTimer = 0;
+
 let obstacles = [];
 let enemies = [];
 let particles = [];
@@ -71,7 +80,6 @@ function setup() {
   ];
 
   audio = new AudioEngine();
-  resetGame();
 
   const holder = document.getElementById("game-holder");
   holder.addEventListener("pointerdown", () => {
@@ -83,8 +91,16 @@ function setup() {
 }
 
 function draw() {
-  updateGame();
-  renderGame();
+  if (gameState === STATE_INTRO) {
+    drawIntro();
+  } else if (gameState === STATE_WIN) {
+    drawWin();
+  } else if (gameState === STATE_CREDITS) {
+    drawCredits();
+  } else {
+    updateGame();
+    renderGame();
+  }
 }
 
 function resetGame() {
@@ -115,9 +131,12 @@ function loadRoom(index) {
     obstacles.push(new Obstacle(390, 290, 170, 58));
     obstacles.push(new Obstacle(160, 440, 120, 48));
     obstacles.push(new Obstacle(640, 440, 120, 48));
-    enemies.push(new Enemy(680, 245, 3, 0.86, ENEMY_CHASER));
-    enemies.push(new Enemy(480, 470, 3, 0.82, ENEMY_CHASER));
-    enemies.push(new Enemy(770, 500, 2, 1.15, ENEMY_DASHER));
+    enemies.push(new Enemy(680, 245, 3, 1.0,  ENEMY_CHASER));
+    enemies.push(new Enemy(480, 470, 3, 0.95, ENEMY_CHASER));
+    enemies.push(new Enemy(320, 200, 3, 0.9,  ENEMY_CHASER));
+    enemies.push(new Enemy(760, 390, 3, 1.05, ENEMY_CHASER));
+    enemies.push(new Enemy(770, 500, 2, 1.25, ENEMY_DASHER));
+    enemies.push(new Enemy(200, 350, 2, 1.2,  ENEMY_DASHER));
     keyItem = new KeyItem(495, 135);
     exitPortal = new ExitPortal(880, 300, 52, 86);
   } else if (index === 1) {
@@ -126,10 +145,14 @@ function loadRoom(index) {
     obstacles.push(new Obstacle(110, 455, 110, 90));
     obstacles.push(new Obstacle(710, 455, 110, 90));
     obstacles.push(new Obstacle(375, 245, 210, 120));
-    enemies.push(new Enemy(250, 300, 3, 1.02, ENEMY_CHASER));
-    enemies.push(new Enemy(690, 310, 3, 1.10, ENEMY_DASHER));
-    enemies.push(new Enemy(480, 520, 4, 0.68, ENEMY_SHOOTER));
-    enemies.push(new Enemy(820, 260, 3, 0.74, ENEMY_SHOOTER));
+    enemies.push(new Enemy(250, 300, 3, 1.1,  ENEMY_CHASER));
+    enemies.push(new Enemy(690, 310, 3, 1.0,  ENEMY_CHASER));
+    enemies.push(new Enemy(500, 200, 3, 1.15, ENEMY_CHASER));
+    enemies.push(new Enemy(690, 150, 3, 1.25, ENEMY_DASHER));
+    enemies.push(new Enemy(240, 490, 3, 1.2,  ENEMY_DASHER));
+    enemies.push(new Enemy(480, 520, 4, 0.72, ENEMY_SHOOTER));
+    enemies.push(new Enemy(820, 260, 3, 0.78, ENEMY_SHOOTER));
+    enemies.push(new Enemy(150, 175, 3, 0.70, ENEMY_SHOOTER));
     keyItem = new KeyItem(480, 110);
     exitPortal = new ExitPortal(432, 18, 96, 48);
   } else {
@@ -138,9 +161,12 @@ function loadRoom(index) {
     obstacles.push(new Obstacle(145, 410, 190, 54));
     obstacles.push(new Obstacle(625, 410, 190, 54));
     obstacles.push(new Obstacle(420, 270, 120, 110));
-    enemies.push(new Enemy(452, 205, 12, 0.58, ENEMY_BOSS));
-    enemies.push(new Enemy(230, 500, 3, 1.18, ENEMY_DASHER));
-    enemies.push(new Enemy(740, 500, 4, 0.76, ENEMY_SHOOTER));
+    enemies.push(new Enemy(452, 205, 12, 0.62, ENEMY_BOSS));
+    enemies.push(new Enemy(230, 500, 3, 1.25, ENEMY_DASHER));
+    enemies.push(new Enemy(740, 500, 3, 1.3,  ENEMY_DASHER));
+    enemies.push(new Enemy(150, 290, 4, 0.82, ENEMY_SHOOTER));
+    enemies.push(new Enemy(790, 290, 4, 0.80, ENEMY_SHOOTER));
+    enemies.push(new Enemy(480, 380, 3, 1.1,  ENEMY_CHASER));
     keyItem = new KeyItem(480, 505);
     exitPortal = new ExitPortal(432, 574, 96, 48);
   }
@@ -150,6 +176,7 @@ function nextRoom() {
   roomIndex++;
   if (roomIndex >= 3) {
     gameWon = true;
+    gameState = STATE_WIN;
     message = "Vitória! A relíquia foi recuperada.";
     playWinSound();
     return;
@@ -305,7 +332,7 @@ function renderGame() {
   pop();
 
   drawHud();
-  if (player.hp <= 0 || gameWon) drawOverlay();
+  if (player.hp <= 0) drawOverlay();
 }
 
 function drawSoftShadow(x, y, w, h) {
@@ -377,73 +404,571 @@ function drawRoom() {
   for (const obstacle of obstacles) obstacle.draw();
 }
 
+function drawHudHeart(hx, hy, filled) {
+  noStroke();
+  const hc = filled ? color(230, 52, 68) : color(48, 26, 34);
+  const hl = filled ? color(255, 148, 158) : color(62, 36, 46);
+  fill(hc);
+  rect(hx + 1, hy,     5, 2);
+  rect(hx + 8, hy,     5, 2);
+  rect(hx,     hy + 2, 14, 5);
+  rect(hx + 2, hy + 7, 10, 3);
+  rect(hx + 4, hy + 10, 6, 2);
+  rect(hx + 6, hy + 12, 2, 2);
+  fill(hl);
+  if (filled) {
+    rect(hx + 2, hy + 2, 2, 2);
+    rect(hx + 9, hy + 2, 2, 2);
+  }
+}
+
 function drawHud() {
   noStroke();
-  fill(12, 9, 16, 235);
-  rect(0, 0, W, 48);
-  fill(accentColors[roomIndex], 160);
+  for (let gy = 0; gy < 52; gy++) {
+    fill(8, 5, 14, map(gy, 0, 52, 252, 178));
+    rect(0, gy, W, 1);
+  }
+  fill(accentColors[roomIndex]);
+  rect(0, 48, W, 3);
+  fill(accentColors[roomIndex], 30);
   rect(0, 45, W, 3);
-  fill(248, 237, 223);
-  textSize(21);
-  textAlign(LEFT, BASELINE);
-  text(roomNames[roomIndex], 16, 30);
-  textSize(17);
-  fill(208, 216, 226);
-  text("Nível " + (roomIndex + 1) + "/3", 304, 29);
-  text("Pontos " + score, 430, 29);
 
-  for (let i = 0; i < 6; i++) {
-    const hx = 730 + i * 30;
-    fill(55, 35, 45);
-    rect(hx - 2, 11, 26, 24);
-    fill(i < player.hp ? color(255, 76, 87) : color(82, 49, 58));
-    rect(hx, 14, 22, 17);
-    fill(255, 255, 255, i < player.hp ? 50 : 18);
-    rect(hx + 3, 16, 7, 4);
+  fill(255, 255, 255, 16);
+  rect(10, 7, 215, 30);
+  fill(accentColors[roomIndex]);
+  rect(10, 7, 3, 30);
+  fill(248, 237, 223);
+  textSize(17);
+  textAlign(LEFT, BASELINE);
+  text(roomNames[roomIndex], 21, 27);
+
+  fill(100, 110, 128);
+  textSize(10);
+  text("NÍVEL", 285, 17);
+  for (let i = 0; i < 3; i++) {
+    const act = i <= roomIndex;
+    fill(act ? accentColors[roomIndex] : color(28, 20, 38));
+    rect(285 + i * 18, 21, 14, 14);
+    if (act) {
+      fill(255, 255, 255, 52);
+      rect(287 + i * 18, 23, 5, 3);
+    }
   }
 
-  fill(255, 209, 102);
-  textSize(15);
-  text("Tiro infinito", 620, 29);
+  fill(100, 110, 128);
+  textSize(10);
+  text("PONTOS", 374, 17);
+  fill(255, 228, 130);
+  textSize(20);
+  text("" + score, 374, 37);
 
-  fill(0, 0, 0, 160);
-  rect(0, H - 38, W, 38);
-  fill(255, 200, 87);
-  textSize(18);
-  text(message, 16, H - 14);
-  fill(162, 174, 190);
-  textSize(13);
-  text("WASD/Setas mover | Espaço atirar | F corte melee | R reiniciar", 540, H - 14);
+  const dashPct = player && player.dashCooldown > 0 ? 1.0 - player.dashCooldown / 52.0 : 1.0;
+  fill(28, 20, 38);
+  rect(530, 14, 100, 8);
+  fill(dashPct >= 1.0 ? accentColors[roomIndex] : color(80, 55, 110));
+  rect(530, 14, Math.floor(100 * dashPct), 8);
+  fill(255, 255, 255, dashPct >= 1.0 ? 50 : 20);
+  rect(530, 14, Math.min(Math.floor(100 * dashPct), 40), 3);
+  fill(dashPct >= 1.0 ? color(248, 237, 223) : color(100, 85, 120));
+  textSize(10);
+  text("SHIFT: dash", 530, 34);
+
+  fill(100, 110, 128);
+  textSize(10);
+  text("VIDA", 732, 17);
+  for (let i = 0; i < 6; i++) {
+    drawHudHeart(732 + i * 24, 21, player && i < player.hp);
+  }
+
+  noStroke();
+  for (let gy = 0; gy < 34; gy++) {
+    fill(5, 2, 10, map(gy, 0, 34, 165, 210));
+    rect(0, H - 34 + gy, W, 1);
+  }
+  fill(accentColors[roomIndex], 45);
+  rect(0, H - 34, W, 1);
+  fill(255, 210, 95);
+  textSize(14);
+  text(message, 14, H - 11);
+  fill(58, 68, 88);
+  textSize(10);
+  text("WASD: mover  |  Espaço: pistola  |  F: espada  |  Shift: dash  |  R: reiniciar", W - 560, H - 11);
 }
 
 function drawOverlay() {
-  fill(0, 0, 0, 165);
-  rect(0, 0, W, H);
-  fill(12, 9, 16, 230);
-  rect(W / 2 - 270, H / 2 - 105, 540, 190);
-  stroke(gameWon ? color(255, 200, 87) : color(255, 92, 92));
-  strokeWeight(4);
+  noStroke();
+  for (let i = 0; i < 5; i++) { fill(0, 0, 0, 38); rect(0, 0, W, H); }
+
+  const px = W / 2 - 295, py = H / 2 - 125, pw = 590, ph = 240;
+  fill(7, 3, 15, 248);
+  rect(px, py, pw, ph);
+  const barC = color(205, 42, 58);
+  fill(barC);
+  rect(px, py, pw, 5);
+  for (let i = 0; i < 3; i++) {
+    fill(red(barC), green(barC), blue(barC), 60 - i * 18);
+    rect(px - i, py - i, pw + i * 2, ph + i * 2);
+  }
+  stroke(barC, 140);
+  strokeWeight(2);
   noFill();
-  rect(W / 2 - 270, H / 2 - 105, 540, 190);
+  rect(px, py, pw, ph);
   strokeWeight(1);
+  noStroke();
+
   textAlign(CENTER, BASELINE);
-  fill(255, 200, 87);
+  fill(255, 68, 88);
+  textSize(52);
+  text("Fim de Jogo", W / 2, H / 2 - 32);
+  fill(160, 135, 142);
+  textSize(16);
+  text("O aventureiro caiu nas sombras da dungeon...", W / 2, H / 2 + 12);
+  fill(110, 95, 100);
+  textSize(14);
+  text("Pontuação final: " + score, W / 2, H / 2 + 36);
+  fill(200, 192, 180, 155 + sin(frameCount * 0.13) * 60);
+  textSize(16);
+  text("Pressione R para jogar novamente", W / 2, H / 2 + 76);
+  textAlign(LEFT, BASELINE);
+}
+
+function drawWin() {
+  background(5, 3, 10);
+  const pulse = sin(frameCount * 0.065) * 0.5 + 0.5;
+  noStroke();
+
+  for (let si = 0; si < 80; si++) {
+    const sx = (si * 317) % (W - 10) + 5;
+    const sy = (si * 211) % (H - 10) + 5;
+    const sa = 40 + sin(frameCount * 0.032 + si * 0.72) * 35;
+    fill(185 + si % 4 * 17, 178 + si % 3 * 18, 255, sa);
+    rect(sx, sy, si % 6 === 0 ? 3 : 2, si % 6 === 0 ? 3 : 2);
+  }
+
+  for (let pi = 0; pi < 32; pi++) {
+    const ppx = (sin(frameCount * 0.014 + pi * 1.62) * 0.5 + 0.5) * W;
+    const ppy = H - ((frameCount * (0.48 + pi * 0.035) + pi * 44) % (H + 70));
+    const ppa = 75 + sin(pi + frameCount * 0.048) * 65;
+    fill(pi % 3 === 0 ? color(255, 200, 80) : (pi % 3 === 1 ? color(255, 160, 60) : color(255, 235, 120)), ppa);
+    rect(ppx, ppy, pi % 4 === 0 ? 6 : 4, pi % 4 === 0 ? 6 : 4);
+  }
+
+  for (let i = 0; i < 8; i++) {
+    fill(0, 0, 0, 20);
+    rect(i * 4, i * 4, W - i * 8, H - i * 8);
+  }
+
+  const rby = sin(frameCount * 0.055) * 10;
+  const rx = W / 2, ry = H / 2 - 50 + rby;
+  for (let gi = 4; gi >= 0; gi--) {
+    fill(255, 200, 70, (22 - gi * 4) + pulse * 14);
+    ellipse(rx, ry, 90 + gi * 32 + pulse * 12, 90 + gi * 32 + pulse * 12);
+  }
+  fill(160, 105, 15);
+  rect(rx - 22, ry - 30, 44, 60);
+  fill(210, 148, 35);
+  rect(rx - 17, ry - 30, 34, 60);
+  fill(255, 210, 90);
+  rect(rx - 11, ry - 24, 22, 48);
+  fill(255, 242, 160);
+  rect(rx - 6, ry - 18, 10, 30);
+  fill(255, 255, 220, 200 + pulse * 55);
+  rect(rx - 3, ry - 8, 6, 16);
+  rect(rx - 8, ry - 3, 16, 6);
+  fill(175, 122, 28);
+  rect(rx - 44, ry - 10, 24, 18);
+  rect(rx + 20, ry - 10, 24, 18);
+  fill(215, 160, 48);
+  rect(rx - 42, ry - 7, 20, 12);
+  rect(rx + 22, ry - 7, 20, 12);
+  fill(255, 175, 55);
+  rect(rx - 9, ry - 44, 18, 16);
+  fill(255, 225, 110);
+  rect(rx - 5, ry - 42, 10, 10);
+  fill(255, 255, 195, 210 + pulse * 45);
+  rect(rx - 2, ry - 58, 4, 14);
+  rect(rx - 8, ry - 51, 16, 4);
+  rect(rx - 5, ry - 56, 10, 10);
+
+  textAlign(CENTER, BASELINE);
+  fill(100, 65, 0, 165);
+  textSize(76);
+  text("VITÓRIA!", W / 2 + 3, 140);
+  fill(255, 222, 82, 215 + pulse * 40);
+  text("VITÓRIA!", W / 2, 138);
+  fill(255, 255, 200, 55 + pulse * 45);
+  text("VITÓRIA!", W / 2, 138);
+
+  fill(195, 175, 118, 175);
+  textSize(17);
+  text("A Relíquia Ancestral foi recuperada!", W / 2, 164);
+
+  fill(10, 6, 20, 215);
+  rect(W / 2 - 165, H / 2 + 95, 330, 65);
+  fill(255, 200, 70, 55);
+  rect(W / 2 - 165, H / 2 + 95, 330, 3);
+  fill(140, 148, 165);
+  textSize(12);
+  text("PONTUAÇÃO FINAL", W / 2, H / 2 + 118);
+  fill(255, 225, 90);
+  textSize(30);
+  text("" + score, W / 2, H / 2 + 148);
+
+  fill(248, 238, 220, 165 + pulse * 90);
+  textSize(16);
+  text("Qualquer tecla — Ver Créditos", W / 2, H - 68);
+  fill(155, 162, 178, 135 + pulse * 80);
+  textSize(13);
+  text("R — Jogar novamente", W / 2, H - 44);
+  textAlign(LEFT, BASELINE);
+}
+
+function drawIntro() {
+  introTimer++;
+  background(5, 3, 10);
+  const pulse = sin(frameCount * 0.06) * 0.5 + 0.5;
+  noStroke();
+
+  for (let si = 0; si < 80; si++) {
+    const sx = (si * 317) % (W - 10) + 5;
+    const sy = (si * 211) % (H - 10) + 5;
+    const sa = 45 + sin(frameCount * 0.035 + si * 0.74) * 35;
+    const ss = si % 5 === 0 ? 3 : 2;
+    fill(160 + si % 4 * 22, 160 + si % 3 * 20, 255, sa);
+    rect(sx, sy, ss, ss);
+  }
+
+  for (let i = 0; i < 8; i++) {
+    fill(0, 0, 0, 22);
+    rect(i * 4, i * 4, W - i * 8, H - i * 8);
+  }
+
+  if (introPanel === 0) {
+    drawRoomTorch(52, 76);
+    drawRoomTorch(W - 66, 76);
+    drawRoomTorch(52, H - 96);
+    drawRoomTorch(W - 66, H - 96);
+
+    noStroke();
+    fill(18, 10, 26);
+    rect(W / 2 - 92, H / 2 + 25, 184, 130);
+    fill(35, 22, 48);
+    rect(W / 2 - 96, H / 2 + 22, 10, 133);
+    rect(W / 2 + 86, H / 2 + 22, 10, 133);
+    rect(W / 2 - 86, H / 2 + 18, 172, 10);
+    fill(55, 38, 70);
+    rect(W / 2 - 10, H / 2 + 16, 20, 14);
+    fill(80, 58, 98);
+    rect(W / 2 - 6, H / 2 + 18, 12, 8);
+    fill(red(accentColors[0]), green(accentColors[0]), blue(accentColors[0]), 28 + pulse * 18);
+    rect(W / 2 - 82, H / 2 + 32, 164, 110);
+    fill(55, 44, 66);
+    for (let ci = 0; ci < 6; ci++) rect(W / 2 - 2, H / 2 + 38 + ci * 14, 4, 10);
+    fill(200, 185, 160);
+    rect(W / 2 - 5, H / 2 + 18, 10, 8);
+    fill(18, 10, 26);
+    rect(W / 2 - 4, H / 2 + 21, 3, 3);
+    rect(W / 2 + 1, H / 2 + 21, 3, 3);
+
+    fill(20, 10, 30, 170);
+    textAlign(CENTER, BASELINE);
+    textSize(52);
+    text("Relíquia das Dungeons", W / 2 + 2, H / 2 - 96);
+    fill(255, 218, 112, 210 + pulse * 45);
+    text("Relíquia das Dungeons", W / 2, H / 2 - 98);
+    fill(255, 200, 80, 18 + pulse * 18);
+    text("Relíquia das Dungeons", W / 2, H / 2 - 98);
+
+    fill(104, 176, 113, 158 + pulse * 55);
+    textSize(13);
+    text("ARCANE PIXEL STUDIO", W / 2, H / 2 - 136);
+    stroke(104, 176, 113, 65);
+    strokeWeight(1);
+    line(W / 2 - 178, H / 2 - 124, W / 2 + 178, H / 2 - 124);
+    noStroke();
+
+    fill(185, 196, 212, 140);
+    textSize(15);
+    text("Um aventureiro. Três salas. Uma relíquia perdida.", W / 2, H / 2 - 64);
+
+    if (introTimer > 40) {
+      fill(188, 182, 168, 125 + pulse * 130);
+      textSize(14);
+      text("Pressione ENTER ou ESPAÇO para continuar", W / 2, H - 62);
+    }
+    textAlign(LEFT, BASELINE);
+
+  } else if (introPanel === 1) {
+    drawRoomTorch(68, 76);
+    drawRoomTorch(W - 82, 76);
+
+    fill(255, 215, 110);
+    textAlign(CENTER, BASELINE);
+    textSize(32);
+    text("A História", W / 2, 108);
+    stroke(255, 215, 110, 62);
+    strokeWeight(1);
+    line(W / 2 - 155, 120, W / 2 + 155, 120);
+    noStroke();
+
+    fill(12, 7, 20, 210);
+    rect(W / 2 - 345, 135, 690, 345);
+    fill(red(accentColors[0]), green(accentColors[0]), blue(accentColors[0]), 38);
+    rect(W / 2 - 345, 135, 690, 3);
+
+    fill(225, 215, 198);
+    textSize(17);
+    text("Nas profundezas de uma dungeon mágica,", W / 2, 186);
+    text("criaturas das sombras roubaram a Relíquia Ancestral.", W / 2, 212);
+
+    noStroke(); fill(red(accentColors[0]), green(accentColors[0]), blue(accentColors[0]), 130); rect(W / 2 - 3, 228, 6, 6); noStroke();
+
+    fill(180, 170, 155);
+    textSize(15);
+    text("Sem ela, o equilíbrio entre os mundos será destruído.", W / 2, 256);
+    text("As trevas se espalharam, consumindo tudo que tocam.", W / 2, 278);
+
+    noStroke(); fill(255, 209, 102, 130); rect(W / 2 - 3, 294, 6, 6); noStroke();
+
+    fill(255, 232, 190);
+    textSize(17);
+    text("Você é o único aventureiro corajoso o suficiente", W / 2, 322);
+    text("para entrar nas três salas, derrotar os guardiões", W / 2, 348);
+    text("e recuperar a relíquia antes que seja tarde demais.", W / 2, 374);
+
+    if (introTimer > 40) {
+      fill(185, 178, 162, 122 + pulse * 133);
+      textSize(14);
+      text("ENTER ou ESPAÇO para continuar", W / 2, H - 62);
+    }
+    textAlign(LEFT, BASELINE);
+
+  } else if (introPanel === 2) {
+    drawRoomTorch(68, 76);
+    drawRoomTorch(W - 82, 76);
+
+    fill(255, 215, 110);
+    textAlign(CENTER, BASELINE);
+    textSize(32);
+    text("Sua Missão", W / 2, 108);
+    stroke(255, 215, 110, 62);
+    strokeWeight(1);
+    line(W / 2 - 148, 120, W / 2 + 148, 120);
+    noStroke();
+
+    const rw = 198, rh = 126, rgap = 58;
+    const rtotal = 3 * rw + 2 * rgap;
+    const rstart = W / 2 - rtotal / 2;
+    const descs = ["Inimigos básicos", "Atiradores a distância", "Chefe final: Guardião"];
+    for (let i = 0; i < 3; i++) {
+      const rx2 = rstart + i * (rw + rgap) + rw / 2;
+      const rxl = rstart + i * (rw + rgap);
+      fill(0, 0, 0, 48);
+      rect(rxl + 3, 143, rw, rh);
+      fill(red(floorColors[i]), green(floorColors[i]), blue(floorColors[i]), 165);
+      rect(rxl, 140, rw, rh);
+      fill(accentColors[i]);
+      rect(rxl, 140, rw, 5);
+      fill(255, 255, 255, 20);
+      rect(rxl, 145, rw, 11);
+      fill(red(accentColors[i]), green(accentColors[i]), blue(accentColors[i]), 180);
+      rect(rxl + 6, 155, 44, 16);
+      fill(255, 255, 255);
+      textSize(10);
+      text("SALA " + (i + 1), rxl + 28, 167);
+      fill(248, 237, 223);
+      textSize(13);
+      text(roomNames[i], rx2, 194);
+      fill(170, 178, 192);
+      textSize(11);
+      text(descs[i], rx2, 214);
+      fill(255, 209, 102);
+      noStroke();
+      rect(rx2 - 3, 225, 6, 18);
+      stroke(255, 240, 160);
+      strokeWeight(2);
+      ellipse(rx2, 229, 10, 10);
+      strokeWeight(1);
+      noStroke();
+    }
+
+    fill(10, 6, 18, 220);
+    rect(W / 2 - 348, 295, 696, 80);
+    fill(red(accentColors[1]), green(accentColors[1]), blue(accentColors[1]), 70);
+    rect(W / 2 - 348, 295, 696, 3);
+    fill(248, 237, 223);
+    textSize(14);
+    text("Controles", W / 2, 318);
+    fill(168, 176, 192);
+    textSize(12);
+    text("WASD / Setas: Mover   |   Espaço: Atirar (pistola)   |   F: Espada   |   Shift: Dash   |   R: Reiniciar", W / 2, 340);
+    fill(130, 138, 155);
+    textSize(11);
+    text("Derrote todos os inimigos, colete a chave e entre no portal para avançar.", W / 2, 358);
+
+    if (introTimer > 40) {
+      fill(255, 218, 112, 168 + pulse * 87);
+      textSize(18);
+      text("ENTER para começar a aventura!", W / 2, H - 62);
+    }
+    textAlign(LEFT, BASELINE);
+  }
+}
+
+function drawCredits() {
+  background(5, 3, 10);
+  const pulse = sin(frameCount * 0.055) * 0.5 + 0.5;
+  noStroke();
+
+  for (let si = 0; si < 60; si++) {
+    const sx = (si * 317) % (W - 10) + 5;
+    const sy = (si * 211) % (H - 10) + 5;
+    const sa = 35 + sin(frameCount * 0.03 + si * 0.68) * 30;
+    fill(155 + si % 4 * 22, 155 + si % 3 * 20, 255, sa);
+    rect(sx, sy, si % 5 === 0 ? 3 : 2, si % 5 === 0 ? 3 : 2);
+  }
+
+  for (let ci = 0; ci < 22; ci++) {
+    const cpx = (sin(frameCount * 0.012 + ci * 1.74) * 0.5 + 0.5) * W;
+    const cpy = ((frameCount * (0.42 + ci * 0.038) + ci * 52) % (H + 50)) - 25;
+    const cpa = 80 + sin(ci + frameCount * 0.048) * 70;
+    fill(accentColors[ci % 3], cpa);
+    rect(cpx, cpy, ci % 4 === 0 ? 6 : 4, ci % 4 === 0 ? 6 : 4);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    stroke(80, 50, 100, 40 - i * 7);
+    strokeWeight(3);
+    noFill();
+    rect(i * 6, i * 6, W - i * 12, H - i * 12);
+  }
+  strokeWeight(1);
+  noStroke();
+
+  for (let gy = 0; gy < 88; gy++) {
+    fill(15 + gy / 3, 8 + gy / 5, 24 + gy / 4, 220);
+    rect(0, gy, W, 1);
+  }
+  noStroke();
+  fill(red(accentColors[0]), green(accentColors[0]), blue(accentColors[0]), 55);
+  rect(0, 85, W, 3);
+
+  fill(255, 218, 110, 210 + pulse * 45);
+  textAlign(CENTER, BASELINE);
   textSize(46);
-  text(gameWon ? "Relíquia recuperada!" : "Fim de jogo", W / 2, H / 2 - 20);
-  fill(248, 237, 223);
-  textSize(24);
-  text("Pressione R para jogar novamente.", W / 2, H / 2 + 28);
+  text("Relíquia Recuperada!", W / 2, 58);
+  fill(104, 186, 128, 172);
+  textSize(15);
+  text("Parabéns! Aventura concluída com " + score + " pontos.", W / 2, 82);
+
+  fill(10, 6, 20, 200);
+  rect(W / 2 - 180, 98, 360, 56);
+  fill(104, 176, 113, 35);
+  rect(W / 2 - 180, 98, 360, 3);
+
+  fill(104, 186, 128, 200 + pulse * 55);
+  textSize(19);
+  text("Arcane Pixel Studio", W / 2, 126);
+  fill(255, 248, 228);
+  textSize(14);
+  text("Relíquia das Dungeons  —  2025", W / 2, 146);
+
+  fill(145, 152, 168);
+  textSize(12);
+  text("EQUIPE DE DESENVOLVIMENTO", W / 2, 174);
+  stroke(60, 45, 78, 100);
+  strokeWeight(1);
+  line(W / 2 - 240, 180, W / 2 + 240, 180);
+  noStroke();
+
+  const names = ["Gabriel Jerônimo", "Hian Vinicius", "Jonathas Gabriel", "Maverick Martins"];
+  const mats  = ["01713573",         "01704018",      "01710785",         "01705485"];
+  const cw = 268, ch = 46, cgap = 20;
+  const cstartX = W / 2 - cw - cgap / 2;
+  const cstartY = 188;
+  for (let i = 0; i < 4; i++) {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const cx2 = cstartX + col * (cw + cgap);
+    const cy2 = cstartY + row * (ch + 10);
+    fill(0, 0, 0, 40);
+    rect(cx2 + 3, cy2 + 3, cw, ch);
+    fill(14, 9, 24, 200);
+    rect(cx2, cy2, cw, ch);
+    fill(accentColors[i % 3]);
+    rect(cx2, cy2, 4, ch);
+    fill(255, 255, 255, 12);
+    rect(cx2 + 4, cy2, cw - 4, 10);
+    fill(248, 237, 223);
+    textAlign(LEFT, BASELINE);
+    textSize(14);
+    text(names[i], cx2 + 12, cy2 + 18);
+    fill(red(accentColors[i % 3]), green(accentColors[i % 3]), blue(accentColors[i % 3]), 50);
+    rect(cx2 + 12, cy2 + 24, 116, 14);
+    fill(155, 165, 182);
+    textSize(11);
+    text("Mat.: " + mats[i], cx2 + 15, cy2 + 35);
+  }
+
+  textAlign(CENTER, BASELINE);
+  const iy = cstartY + 2 * (ch + 10) + 16;
+
+  stroke(55, 40, 72, 90);
+  strokeWeight(1);
+  line(W / 2 - 248, iy, W / 2 + 248, iy);
+  noStroke();
+
+  fill(175, 168, 155);
+  textSize(12);
+  text("Jogo casual de ação top-down — inspirado em Soul Knight e The Legend of Zelda.", W / 2, iy + 20);
+  text("Atravesse 3 salas, derrote inimigos, colete a chave e recupere a relíquia.", W / 2, iy + 38);
+
+  stroke(45, 32, 60, 70);
+  line(W / 2 - 215, iy + 52, W / 2 + 215, iy + 52);
+  noStroke();
+
+  fill(112, 108, 98);
+  textSize(11);
+  text("p5.js / JavaScript  |  Sprites: Canvas procedural  |  Áudio: Síntese Web Audio", W / 2, iy + 70);
+  text("Soul Knight  |  The Legend of Zelda  |  jogos clássicos de pixel art", W / 2, iy + 86);
+
+  fill(255, 218, 110, 148 + pulse * 107);
+  textSize(16);
+  text("Pressione R para jogar novamente", W / 2, H - 50);
   textAlign(LEFT, BASELINE);
 }
 
 function keyPressed() {
   startAudio();
+
+  if (gameState === STATE_INTRO) {
+    if (introTimer > 38 && (key === " " || keyCode === ENTER)) {
+      introPanel++;
+      introTimer = 0;
+      if (introPanel >= 3) {
+        gameState = STATE_PLAYING;
+        resetGame();
+      }
+    }
+    return false;
+  }
+  if (gameState === STATE_WIN) {
+    if (key === "r" || key === "R") { gameState = STATE_PLAYING; resetGame(); }
+    else { gameState = STATE_CREDITS; }
+    return false;
+  }
+  if (gameState === STATE_CREDITS) {
+    if (key === "r" || key === "R") { gameState = STATE_PLAYING; resetGame(); }
+    return false;
+  }
+
   if (key === "w" || key === "W" || keyCode === UP_ARROW) up = true;
   if (key === "s" || key === "S" || keyCode === DOWN_ARROW) down = true;
   if (key === "a" || key === "A" || keyCode === LEFT_ARROW) left = true;
   if (key === "d" || key === "D" || keyCode === RIGHT_ARROW) right = true;
   if (key === " ") attacking = true;
   if ((key === "f" || key === "F") && player) player.attack();
+  if (keyCode === SHIFT && player) player.dash();
   if (key === "r" || key === "R") resetGame();
   return false;
 }
@@ -463,7 +988,7 @@ class Player {
     this.y = py;
     this.w = 30;
     this.h = 34;
-    this.speed = 3.2;
+    this.speed = 4.6;
     this.hp = 6;
     this.inv = 0;
     this.attackTimer = 0;
@@ -471,30 +996,72 @@ class Player {
     this.gunFlash = 0;
     this.faceX = 1;
     this.faceY = 0;
+    this.dashTimer = 0;
+    this.dashCooldown = 0;
+    this.dashDX = 0;
+    this.dashDY = 0;
   }
 
   update() {
-    let dx = 0;
-    let dy = 0;
-    if (left) dx -= this.speed;
-    if (right) dx += this.speed;
-    if (up) dy -= this.speed;
-    if (down) dy += this.speed;
+    if (this.dashTimer > 0) {
+      this.inv = Math.max(this.inv, this.dashTimer + 1);
+      this.move(this.dashDX * 13, this.dashDY * 13);
+      if (this.dashTimer % 2 === 0) {
+        particles.push(new Particle(
+          this.x + this.w / 2 + random(-6, 6),
+          this.y + this.h / 2 + random(-6, 6),
+          -this.dashDX * random(0.5, 2),
+          -this.dashDY * random(0.5, 2),
+          accentColors[roomIndex]
+        ));
+      }
+      this.dashTimer--;
+    } else {
+      let dx = 0;
+      let dy = 0;
+      if (left) dx -= this.speed;
+      if (right) dx += this.speed;
+      if (up) dy -= this.speed;
+      if (down) dy += this.speed;
 
-    if (dx !== 0 || dy !== 0) {
-      const len = Math.sqrt(dx * dx + dy * dy);
-      dx = dx / len * this.speed;
-      dy = dy / len * this.speed;
-      this.faceX = dx === 0 ? 0 : (dx > 0 ? 1 : -1);
-      this.faceY = dy === 0 ? 0 : (dy > 0 ? 1 : -1);
-      this.move(dx, dy);
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.sqrt(dx * dx + dy * dy);
+        dx = dx / len * this.speed;
+        dy = dy / len * this.speed;
+        this.faceX = dx === 0 ? 0 : (dx > 0 ? 1 : -1);
+        this.faceY = dy === 0 ? 0 : (dy > 0 ? 1 : -1);
+        this.move(dx, dy);
+      }
     }
 
+    if (this.dashCooldown > 0) this.dashCooldown--;
     if (attacking && this.gunCooldown <= 0) this.shootPistol();
     if (this.attackTimer > 0) this.attackTimer--;
     if (this.gunCooldown > 0) this.gunCooldown--;
     if (this.gunFlash > 0) this.gunFlash--;
     if (this.inv > 0) this.inv--;
+  }
+
+  dash() {
+    if (this.dashCooldown > 0 || this.dashTimer > 0 || this.hp <= 0 || gameWon) return;
+    this.dashDX = this.faceX;
+    this.dashDY = this.faceY;
+    if (this.dashDX === 0 && this.dashDY === 0) this.dashDX = 1;
+    const dl = Math.sqrt(this.dashDX * this.dashDX + this.dashDY * this.dashDY);
+    this.dashDX /= dl;
+    this.dashDY /= dl;
+    this.dashTimer = 9;
+    this.dashCooldown = 52;
+    shake = Math.max(shake, 3);
+    for (let i = 0; i < 8; i++) {
+      particles.push(new Particle(
+        this.x + this.w / 2 + random(-10, 10),
+        this.y + this.h / 2 + random(-10, 10),
+        -this.dashDX * random(1, 4) + random(-1, 1),
+        -this.dashDY * random(1, 4) + random(-1, 1),
+        accentColors[roomIndex]
+      ));
+    }
   }
 
   move(dx, dy) {
@@ -546,12 +1113,12 @@ class Player {
     const len = Math.max(1, Math.sqrt(dirX * dirX + dirY * dirY));
     dirX /= len;
     dirY /= len;
-    this.gunCooldown = 11;
+    this.gunCooldown = 7;
     this.gunFlash = 7;
     shake = Math.max(shake, 2);
     const sx = this.x + this.w / 2 + dirX * 26;
     const sy = this.y + this.h / 2 + dirY * 26;
-    playerBullets.push(new PlayerBullet(sx, sy, dirX * 7.4, dirY * 7.4, dirX, dirY));
+    playerBullets.push(new PlayerBullet(sx, sy, dirX * 10.0, dirY * 10.0, dirX, dirY));
     playShootSound();
   }
 
@@ -1165,6 +1732,7 @@ window.getReliquiaState = function getReliquiaState() {
     projectiles: projectiles.length,
     playerBullets: playerBullets.length,
     gameWon,
+    gameState,
     audioStarted: audio ? audio.started : false
   };
 };
